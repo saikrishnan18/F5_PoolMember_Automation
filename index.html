@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>F5 Pool Creation</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+  <style>
+    html, body { margin:0; padding:0; min-height:100vh;
+      background:linear-gradient(120deg,#15182c 0,#23264f 100%);
+      font-family:'IBM Plex Sans',Arial,sans-serif; color:#cfcfe9;
+      line-height:1.7; font-size:17px; display:flex; flex-direction:column;}
+    body { box-sizing:border-box; min-height:100vh; flex:1 0 auto; }
+    .main-card { width:720px; margin:54px auto 38px auto;
+      background:#202334; border-radius:14px; box-shadow:0 9px 29px rgba(20,32,62,.24);
+      padding:0 44px 30px 44px; display:flex; flex-direction:column; }
+    h1 { color:#fafcff;font-size:27px;font-weight:700;text-align:center;margin:0;padding-top:42px;letter-spacing:0.07em;}
+    label { color:#d1d3e2;font-weight:600;margin-bottom:7px;display:block;font-size:17.5px;cursor:pointer;}
+    .req { color:#25efcb;font-weight:700;user-select:none;}
+    input[type="text"], input[type="number"], select {
+      width:100%;background:#191b2b;color:#cfcfe9;border:1.5px solid #272d47;
+      border-radius:6px;font-size:17px;padding:12px 16px;margin-bottom:18px;margin-top:0;
+      outline:none;box-shadow:inset 0 1px 4px rgba(0,0,0,0.12);transition:0.3s;
+      box-sizing: border-box;}
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      border-color:#25efcb;box-shadow:0 0 8px #25efcbaa; background:#1a1c2b;color:#fff;}
+    
+    /* Fixed flex layout */
+    .flex-row { 
+      display:flex; 
+      gap:22px; 
+      margin-bottom:18px;
+      align-items:flex-start;
+    }
+    .flex-row > div {
+      flex: 1;
+      min-width: 0; /* Prevents flex items from overflowing */
+    }
+    .flex-row input[type="number"], .flex-row input[type="text"] {
+      margin-bottom: 0;
+    }
+    .flex-row label {
+      margin-bottom: 7px;
+    }
+    
+    /* Checkbox styling fixes */
+    .checkbox-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .checkbox-row {
+      display: flex;
+      gap: 30px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .checkbox-item input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      transform: scale(1.2);
+    }
+    .checkbox-item label {
+      margin: 0;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    
+    .inline { display:inline-block;}
+    .radio-row, .option-row { display:flex; gap:24px; align-items:center; margin-bottom:17px;}
+    fieldset { border:0; padding:0; margin:0 0 20px 0; }
+    .members-table { width:100%; border-collapse:collapse; margin-bottom:22px;}
+    .members-table th,.members-table td { padding:9px 12px;}
+    .members-table th {color:#96c7e9;text-align:left;}
+    .remove-btn {background:#b64d4d;border:none;color:#fff;border-radius:4px;padding:5px 11px;font-size:16px;cursor:pointer;}
+    .add-btn { background:#25efcb; border:none;color:#17263a;font-weight:700;font-size:16px;padding:8px 20px;border-radius:6px;cursor:pointer;user-select:none;}
+    .add-btn:hover { background:#12a7b8;}
+    .validation-msg { color:#fa6363; font-size:14px; margin:-14px 0 14px 0;display:none;}
+    .members-validation { color:#fa6363; font-size:14px; margin:10px 0 18px 0;display:none;}
+    button.form-btn {
+      width:100%;padding:16px 0;font-size:18px;
+      font-weight:700;border-radius:8px;border:none;color:#fff;
+      background:linear-gradient(90deg,#25efcb 12%,#0b73fa 82%);
+      box-shadow:0 6px 20px #23ddb766; cursor:pointer; margin-top:18px;
+      transition:background 0.3s;}
+    button.form-btn:disabled {opacity:0.6;cursor:not-allowed;}
+    button.form-btn:not(:disabled):hover {background:linear-gradient(90deg,#12cfc7 18%,#1daff5 97%);}
+    #cliOutputContainer { margin-top:50px;background:#191c32;
+      border-radius:12px;padding:32px 32px 24px 32px; box-shadow:0 8px 40px #11213b49; display:none;}
+    .cli-header-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;}
+    #cliTitle { color:#25efcb; font-weight:700; font-size:20px;}
+    #copyBtn { background:linear-gradient(90deg,#25efcb 18%,#10eafa 90%);
+      color:#1a223e;font-weight:700;font-size:17px;border:none;border-radius:6px;
+      padding:12px 32px;cursor:pointer;box-shadow:0 0 20px #10ddb799;user-select:none;}
+    #cliOutput { background:#171a2c;font-family:'IBM Plex Mono',monospace;font-size:18px;
+      line-height:1.8;color:#fafcff;padding:28px 24px;border-radius:10px; min-height:100px;
+      white-space:pre-wrap; box-shadow:inset 0 0 15px #10ddb766; user-select:all;}
+    .page-footer { width:100vw;text-align:center;color:#a6adbb;font-size:15.5px;font-family:inherit;letter-spacing:0.03em;padding:36px 0 20px 0;font-weight:500;user-select:none;border-top:none;}
+    .footer-highlight { font-weight:700;}
+    
+    /* Responsive improvements */
+    @media (max-width:760px) {
+      .main-card{width:97vw;padding:32px 10px;} 
+      #cliOutputContainer{padding:21px;}
+      .flex-row {
+        flex-direction: column;
+        gap: 0;
+      }
+      .checkbox-row {
+        flex-direction: column;
+        gap: 15px;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="main-card" role="main" aria-labelledby="pageTitle">
+    <h1 id="pageTitle">F5 Pool Creation</h1>
+    <form id="poolForm" autocomplete="off" novalidate>
+      <label for="poolName">Pool Name <span class="req">*</span></label>
+      <input type="text" id="poolName" required autocomplete="off"/>
+      <div id="poolNameValidation" class="validation-msg">Pool name is required.</div>
+      
+      <label for="poolDesc">Description</label>
+      <input type="text" id="poolDesc" autocomplete="off"/>
+      
+      <label>Health Monitors <span class="req">*</span></label>
+      <select id="monitors" multiple size="4" style="min-height:64px;">
+        <option value="http">http</option>
+        <option value="tcp">tcp</option>
+        <option value="https">https</option>
+        <option value="custom-check">custom-check</option>
+      </select>
+      <div id="monitorsValidation" class="validation-msg">Select at least one monitor.</div>
+      
+      <label for="availReq">Availability Requirement</label>
+      <select id="availReq">
+        <option>All</option>
+        <option>At Least</option>
+      </select>
+      
+      <div class="checkbox-row">
+        <div class="checkbox-item">
+          <input type="checkbox" id="snat"/>
+          <label for="snat">Allow SNAT</label>
+        </div>
+        <div class="checkbox-item">
+          <input type="checkbox" id="nat"/>
+          <label for="nat">Allow NAT</label>
+        </div>
+      </div>
+      
+      <label for="actionDown">Action On Service Down</label>
+      <select id="actionDown">
+        <option>None</option>
+        <option>Reject</option>
+        <option>Drop</option>
+      </select>
+      
+      <div class="flex-row">
+        <div>
+          <label for="slowRamp">Slow Ramp Time (s)</label>
+          <input type="number" id="slowRamp" min="0" value="10"/>
+        </div>
+        <div>
+          <label for="reselectTries">Reselect Tries</label>
+          <input type="number" id="reselectTries" min="0" value="0"/>
+        </div>
+      </div>
+      
+      <div class="checkbox-container">
+        <input type="checkbox" id="reqQueue"/>
+        <label for="reqQueue">Enable Request Queuing</label>
+      </div>
+      
+      <div class="flex-row">
+        <div>
+          <label for="queueDepth">Request Queue Depth</label>
+          <input type="number" id="queueDepth" min="0" value="0"/>
+        </div>
+        <div>
+          <label for="queueTimeout">Request Queue Timeout (ms)</label>
+          <input type="number" id="queueTimeout" min="0" value="0"/>
+        </div>
+      </div>
+      
+      <label for="ipEncap">IP Encapsulation</label>
+      <select id="ipEncap">
+        <option>None</option>
+        <option>Enabled</option>
+      </select>
+      
+      <hr>
+      
+      <label for="lbMethod">Load Balancing Method</label>
+      <select id="lbMethod">
+        <option>Round Robin</option>
+        <option>Least Connections</option>
+        <option>Ratio (member)</option>
+        <option>Observed</option>
+        <option>Predictive</option>
+        <option>Dynamic Ratio</option>
+      </select>
+      
+      <label for="priorityGroup">Priority Group Activation</label>
+      <select id="priorityGroup">
+        <option>Disabled</option>
+        <option>Less than</option>
+        <option>Equal to</option>
+      </select>
+      
+      <hr>
+      
+      <label>Pool Members <span class="req">*</span></label>
+      <table class="members-table" id="membersTable">
+        <thead>
+          <tr><th>Address / FQDN</th><th>Service Port</th><th></th></tr>
+        </thead>
+        <tbody id="membersTbody"></tbody>
+      </table>
+      <button type="button" class="add-btn" id="addMemberBtn">+ Add Pool Member</button>
+      <div id="membersValidation" class="members-validation">Add at least one valid member.</div>
+      
+      <button type="submit" id="generateBtn" class="form-btn" disabled>Generate CLI Command</button>
+      <button type="button" id="clearBtn" class="form-btn" style="background:#444; margin-top:14px;">Clear</button>
+    </form>
+    
+    <div id="cliOutputContainer">
+      <div class="cli-header-row">
+        <div id="cliTitle">CLI Command for Your Pool Configuration</div>
+        <button id="copyBtn">Copy</button>
+      </div>
+      <pre id="cliOutput"></pre>
+    </div>
+  </div>
+  
+  <footer class="page-footer" role="contentinfo">
+    Developed for <span class="footer-highlight">AUDI</span> Security
+  </footer>
+  
+  <script>
+    // Elements
+    const poolName = document.getElementById('poolName');
+    const poolDesc = document.getElementById('poolDesc');
+    const monitors = document.getElementById('monitors');
+    const availReq = document.getElementById('availReq');
+    const snat = document.getElementById('snat');
+    const nat = document.getElementById('nat');
+    const actionDown = document.getElementById('actionDown');
+    const slowRamp = document.getElementById('slowRamp');
+    const reselectTries = document.getElementById('reselectTries');
+    const reqQueue = document.getElementById('reqQueue');
+    const queueDepth = document.getElementById('queueDepth');
+    const queueTimeout = document.getElementById('queueTimeout');
+    const ipEncap = document.getElementById('ipEncap');
+    const lbMethod = document.getElementById('lbMethod');
+    const priorityGroup = document.getElementById('priorityGroup');
+    const membersTable = document.getElementById('membersTable');
+    const membersTbody = document.getElementById('membersTbody');
+    const addMemberBtn = document.getElementById('addMemberBtn');
+    const poolForm = document.getElementById('poolForm');
+    const poolNameValidation = document.getElementById('poolNameValidation');
+    const monitorsValidation = document.getElementById('monitorsValidation');
+    const membersValidation = document.getElementById('membersValidation');
+    const generateBtn = document.getElementById('generateBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const cliOutputContainer = document.getElementById('cliOutputContainer');
+    const cliOutput = document.getElementById('cliOutput');
+    const copyBtn = document.getElementById('copyBtn');
+    // Pool Member row logic
+    function addMemberRow(ip='', port='80') {
+      const row = document.createElement('tr');
+      const ipTd = document.createElement('td');
+      const portTd = document.createElement('td');
+      const removeTd = document.createElement('td');
+      const ipInput = document.createElement('input');
+      ipInput.type = 'text'; ipInput.placeholder = 'e.g. 10.1.1.10 or web.example.com'; ipInput.value = ip;
+      ipTd.appendChild(ipInput);
+      const portInput = document.createElement('input');
+      portInput.type = 'number'; portInput.min = 1; portInput.max = 65535; portInput.placeholder = 'e.g. 80'; portInput.value = port;
+      portTd.appendChild(portInput);
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'remove-btn';
+      removeBtn.innerHTML = '−';
+      removeBtn.onclick = ()=>{ row.remove(); validateForm(); };
+      removeTd.appendChild(removeBtn);
+      row.appendChild(ipTd); row.appendChild(portTd); row.appendChild(removeTd);
+      membersTbody.appendChild(row);
+      ipInput.addEventListener('input', validateForm);
+      portInput.addEventListener('input', validateForm);
+    }
+    // Add at least one member by default
+    function resetMembers(){
+      membersTbody.innerHTML = '';
+      addMemberRow();
+    }
+    addMemberBtn.onclick = ()=>{addMemberRow(); validateForm();};
+    function getMembers(){
+      return Array.from(membersTbody.rows).map(row => {
+        return {
+          ip: (row.cells[0].querySelector('input')||{}).value?.trim(),
+          port: (row.cells[1].querySelector('input')||{}).value?.trim()
+        };
+      });
+    }
+    // Validators
+    function isValidIPv4(ip) {
+      return /^(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)){3}$/.test(ip);
+    }
+    function isValidFQDN(fqdn) {
+      return /^(?=.{1,255}$)([a-zA-Z0-9]+(-[a-zA-Z0-9]+)*\.)+[a-zA-Z]{2,}$/.test(fqdn);
+    }
+    function validatePoolName(){
+      if(poolName.value.trim()===''){ poolNameValidation.style.display='block'; return false; }
+      poolNameValidation.style.display='none'; return true;
+    }
+    function validateMonitors(){
+      if([...monitors.selectedOptions].length===0){
+        monitorsValidation.style.display='block'; return false;
+      }
+      monitorsValidation.style.display='none'; return true;
+    }
+    function validateMembers(){
+      const members = getMembers();
+      if(members.length===0){
+        membersValidation.style.display='block';
+        membersValidation.textContent = 'Add at least one valid member.';
+        return false;
+      }
+      
+for(const {ip,port} of members){
+        if(!(isValidIPv4(ip)||isValidFQDN(ip))){
+         membersValidation.style.display='block';
+          membersValidation.textContent = 'One or more member addresses are invalid.';
+          return false;
+        }
+        if(!port || isNaN(port) || port<1 || port>65535){
+          membersValidation.style.display='block';
+          membersValidation.textContent = 'One or more service ports are invalid.';
+          return false;
+        }
+      }
+      membersValidation.style.display='none'; return true;
+    }
+    function validateForm(){
+      const valid = validatePoolName() & validateMonitors() & validateMembers();
+      generateBtn.disabled = !valid;
+      return valid;
+    }
+    poolName.addEventListener('input', ()=>{validateForm(); cliOutputContainer.style.display='none';});
+    monitors.addEventListener('change', ()=>{validateForm(); cliOutputContainer.style.display='none';});
+    poolDesc.addEventListener('input', ()=>{cliOutputContainer.style.display='none';});
+    slowRamp.addEventListener('input', ()=>{cliOutputContainer.style.display='none';});
+    reselectTries.addEventListener('input', ()=>{cliOutputContainer.style.display='none';});
+    queueDepth.addEventListener('input', ()=>{cliOutputContainer.style.display='none';});
+    queueTimeout.addEventListener('input', ()=>{cliOutputContainer.style.display='none';});
+    // Form submit/CLI
+    poolForm.addEventListener('submit', e=>{
+      e.preventDefault();
+      if(!validateForm()) return;
+      const name = poolName.value.trim();
+      const desc = poolDesc.value.trim();
+      const monitorsSel = [...monitors.selectedOptions].map(opt=>opt.value).join(',');
+      const members = getMembers();
+      // Build CLI
+      const parts = [`tmsh create ltm pool ${name}`];
+      if(desc) parts.push(`description "${desc.replace(/"/g,'\\"')}"`);
+      parts.push(`monitor ${monitorsSel}`);
+      parts.push(`availability-requirement ${availReq.value.toLowerCase()}`);
+      if(snat.checked) parts.push("allow-snat enabled");
+      if(nat.checked) parts.push("allow-nat enabled");
+      if(actionDown.value!=='None') parts.push(`action-on-service-down ${actionDown.value.toLowerCase()}`);
+      if(Number(slowRamp.value)>0) parts.push(`slow-ramp-time ${slowRamp.value}`);
+      if(Number(reselectTries.value)>0) parts.push(`reselect-tries ${reselectTries.value}`);
+      if(reqQueue.checked) parts.push("request-queuing enabled");
+      if(Number(queueDepth.value)>0) parts.push(`request-queue-depth ${queueDepth.value}`);
+      if(Number(queueTimeout.value)>0) parts.push(`request-queue-timeout ${queueTimeout.value}`);
+      if(ipEncap.value!=='None') parts.push(`ip-encapsulation enabled`);
+      parts.push(`load-balancing-method "${lbMethod.value.replace(/"/g,'\\"')}"`);
+      parts.push(`priority-group-activation "${priorityGroup.value}"`);
+      // Members
+      if(members.length>0){
+        parts.push("members add {");
+        parts.push(members.map(m=>`  ${m.ip}:${m.port}`).join(' '));
+        parts.push("}");
+      }
+      cliOutput.textContent = parts.join(' ');
+      cliOutputContainer.style.display = 'block';
+    });
+    copyBtn.addEventListener('click', ()=>{
+      navigator.clipboard.writeText(cliOutput.textContent)
+      .then(()=>alert('CLI command copied to clipboard!'))
+      .catch(()=>alert('Failed to copy CLI command.'));
+    });
+    clearBtn.addEventListener('click', ()=>{
+      poolForm.reset();
+      resetMembers();
+      poolNameValidation.style.display='none';
+      monitorsValidation.style.display='none';
+      membersValidation.style.display='none';
+      cliOutput.textContent = '';
+      cliOutputContainer.style.display='none';
+      generateBtn.disabled = true;
+      poolName.focus();
+    });
+    // Initial
+    resetMembers();
+    validateForm();
+  </script>
+</body>
+</html>
